@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة همم - المنصة الشاملة لدعم ذوي الاحتياجات الخاصة</title>
+    <!-- مكتبة الخرائط التفاعلية Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- مسطرة القراءة التفاعلية -->
+    <div id="reading-guide" aria-hidden="true"></div>
+
+    <!-- نافذة الطوارئ المنبثقة (SOS Modal) -->
+    <div id="sos-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="sos-title">
+        <div class="modal-content sos-box">
+            <h2 id="sos-title">🚨 حالة طوارئ - أحتاج إلى مساعدة</h2>
+            <p class="sos-alert-text">أنا من ذوي الاحتياجات الخاصة، يرجى مساعدتي أو الاتصال برقم الطوارئ الموضح أدناه:</p>
+            <div id="sos-card-details" class="medical-info-display">
+                <!-- تظهر هنا بيانات البطاقة الطبية -->
+            </div>
+            <div class="sos-actions">
+                <button onclick="repeatSOSVoice()" class="btn">🔊 إعادة نطق الاستغاثة</button>
+                <button onclick="closeSOS()" class="btn btn-danger">إغلاق وضع الطوارئ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شريط أدوات إمكانية الوصول المتقدم -->
+    <div class="accessibility-bar" role="region" aria-label="أدوات إمكانية الوصول">
+        <button onclick="triggerSOS()" class="sos-top-btn" aria-label="زر الطوارئ والاستغاثة">🚨 طوارئ SOS</button>
+        <button onclick="toggleBlindMode()" id="blind-mode-btn" aria-label="تفعيل وضع المكفوفين والقراءة الفورية">👁️‍🗨️ وضع المكفوفين</button>
+        <button onclick="changeFontSize(2)" aria-label="تكبير الخط">تكبير +</button>
+        <button onclick="changeFontSize(-2)" aria-label="تصغير الخط">تصغير -</button>
+        <button onclick="toggleContrast()" aria-label="وضع التباين العالي">تباين عالي</button>
+        <button onclick="toggleDyslexia()" aria-label="وضع عسر القراءة">📖 عسر القراءة</button>
+        <button onclick="toggleReadingGuide()" aria-label="مسطرة القراءة">📏 مسطرة</button>
+        <button onclick="speakPage()" aria-label="قراءة الصفحة">🔊 استمع</button>
+        <button onclick="stopSpeaking()" aria-label="إيقاف الصوت">⏹️ إيقاف</button>
+        <button onclick="startVoiceNavigation()" aria-label="التحكم الصوتي">🎤 تحكم بالصوت</button>
+    </div>
+
+    <!-- رأس الصفحة والقائمة -->
+    <header>
+        <nav aria-label="القائمة الرئيسية">
+            <h1>منصة همم</h1>
+            <ul>
+                <li><a href="#blind-tools">مساعد المكفوفين</a></li>
+                <li><a href="#braille-tool">مترجم برايل</a></li>
+                <li><a href="#aac-board">لوحة التواصل</a></li>
+                <li><a href="#sign-language">لغة الإشارة</a></li>
+                <li><a href="#directory">الخريطة والمراكز</a></li>
+                <li><a href="#medical-id">بطاقتي الطبية</a></li>
+                <li><a href="#contact">طلب مساعدة</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main id="main-content">
+        <section class="hero">
+            <h2>معاً نحو حياة أسهل وأكثر استقلالية</h2>
+            <p>منصة رقمية متكاملة توفر الدعم التعليمي، الطبي، والتقني لذوي الهمم وأسرهم.</p>
+            <div class="hero-actions">
+                <button onclick="toggleBlindMode()" class="btn">تفعيل المرشد الصوتي للمكفوفين 🎧</button>
+                <a href="#medical-id" class="btn">إعداد بطاقة الطوارئ الطبية 🪪</a>
+            </div>
+        </section>
+
+        <!-- قسم مساعد المكفوفين -->
+        <section id="blind-tools" class="container tool-box">
+            <h2>👁️‍🗨️ المساعد البصري الذكي (للمكفوفين وضعاف البصر)</h2>
+            <p>استخدم الكاميرا للتعرف على الإضاءة والألوان المحيطة بك، أو استخدم دليل الاختصارات الصوتية:</p>
+            
+            <div class="blind-grid">
+                <div class="blind-card">
+                    <h3>كاشف الإضاءة والألوان بالكاميرا</h3>
+                    <p>افتح الكاميرا ثم اضغط في أي مكان عليها لسماع درجة الإضاءة واللون السائد أمامك:</p>
+                    <button onclick="startSmartCamera()" class="btn">تشغيل الكاميرا الناطقة 📷</button>
+                    <button onclick="stopSmartCamera()" class="btn btn-danger">إغلاق الكاميرا</button>
+                    
+                    <div class="camera-wrapper" id="camera-container" style="display:none;">
+                        <video id="blind-video" autoplay playsinline onclick="analyzeFrame()" aria-label="شاشة الكاميرا، اضغط لتحليل المشهد صوتياً"></video>
+                        <canvas id="blind-canvas" style="display:none;"></canvas>
+                        <p id="camera-result" class="camera-status" aria-live="assertive">اضغط على شاشة الكاميرا للفحص...</p>
+                    </div>
+                </div>
+
+                <div class="blind-card">
+                    <h3>اختصارات لوحة المفاتيح الناطقة</h3>
+                    <ul class="shortcuts-list">
+                        <li><strong>زر (1):</strong> الانتقال إلى مساعد المكفوفين</li>
+                        <li><strong>زر (2):</strong> الانتقال إلى مترجم برايل</li>
+                        <li><strong>زر (3):</strong> الانتقال إلى الخريطة والمراكز</li>
+                        <li><strong>زر (4):</strong> الانتقال إلى طلب مساعدة</li>
+                        <li><strong>زر (E):</strong> تفعيل نداء الطوارئ (SOS)</li>
+                        <li><strong>زر (S):</strong> إيقاف الصوت فوراً</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ميزة جديدة: محوّل النصوص إلى طريقة برايل -->
+        <section id="braille-tool" class="container tool-box">
+            <h2>⠿ محوّل النصوص إلى طريقة برايل (Braille)</h2>
+            <p>اكتب أي كلمة أو جملة لتحويلها فوراً إلى رموز طريقة برايل التعليمية:</p>
+            <input type="text" id="braille-input" placeholder="اكتب النص هنا (مثال: همم)..." oninput="convertToBraille()">
+            <div id="braille-output" class="braille-display" aria-live="polite">⠿ ⠿ ⠿</div>
+        </section>
+
+        <!-- لوحة التواصل السريع بالرموز (AAC) -->
+        <section id="aac-board" class="container tool-box">
+            <h2>لوحة التواصل السريع (بضغطة واحدة)</h2>
+            <p>اضغط على أي بطاقة لنطق العبارة فوراً لمساعدة غير الناطقين:</p>
+            <div class="aac-grid">
+                <button class="aac-btn" onclick="speakPhrase('مرحباً، كيف حالك؟')">👋 مرحباً، كيف حالك؟</button>
+                <button class="aac-btn" onclick="speakPhrase('أحتاج إلى مساعدة من فضلك')">🆘 أحتاج إلى مساعدة</button>
+                <button class="aac-btn" onclick="speakPhrase('أشعر بألم وأحتاج لطبيب')">🏥 أشعر بألم</button>
+                <button class="aac-btn" onclick="speakPhrase('أريد شرب الماء أو تناول الطعام')">🍽️ أريد ماء أو طعام</button>
+                <button class="aac-btn" onclick="speakPhrase('شكراً جزيلاً لك')">❤️ شكراً جزيلاً</button>
+                <button class="aac-btn" onclick="speakPhrase('نعم، أوافق')">✅ نعم</button>
+                <button class="aac-btn" onclick="speakPhrase('لا، شكراً')">❌ لا</button>
+                <button class="aac-btn" onclick="speakPhrase('أين أقرب مصعد أو منحدر؟')">♿ أين المصعد/المنحدر؟</button>
+            </div>
+        </section>
+
+        <!-- أداة تحويل النص إلى كلام -->
+        <section id="tools" class="container tool-box">
+            <h2>مساعد النطق الحر</h2>
+            <p>اكتب أي جملة مخصصة لينطقها الموقع بصوت واضح:</p>
+            <textarea id="text-to-speak" rows="2" placeholder="اكتب ما تريد قوله هنا..."></textarea>
+            <button onclick="speakCustomText()" class="btn">انطق النص الآن 🔊</button>
+        </section>
+
+        <!-- مترجم لغة الإشارة -->
+        <section id="sign-language" class="container tool-box">
+            <h2>مترجم الحروف بلغة الإشارة (للصم وضعاف السمع)</h2>
+            <p>اكتب كلمة لعرض حروفها بالإشارات التوضيحية:</p>
+            <input type="text" id="sign-input" placeholder="اكتب كلمة هنا (مثال: همم)..." oninput="translateToSign()">
+            <div id="sign-output" class="sign-cards" aria-live="polite"></div>
+        </section>
+
+        <!-- دليل المراكز والخريطة التفاعلية -->
+        <section id="directory" class="container">
+            <h2>دليل المراكز المهيأة والخريطة التفاعلية</h2>
+            <div id="map" role="region" aria-label="خريطة المراكز المهيأة"></div>
+            <div class="search-box">
+                <input type="text" id="center-search" placeholder="ابحث باسم المركز، المدينة (القاهرة، الإسكندرية، الجيزة، المنصورة)، أو التخصص..." onkeyup="filterCenters()">
+            </div>
+            <div id="centers-list" class="cards"></div>
+        </section>
+
+        <!-- ميزة جديدة: البطاقة الطبية التعريفية للطوارئ -->
+        <section id="medical-id" class="container tool-box">
+            <h2>🪪 بطاقتي الطبية التعريفية (لحالات الطوارئ)</h2>
+            <p>احفظ بياناتك الأساسية هنا لتظهر تلقائياً عند الضغط على زر <strong>طوارئ SOS</strong>:</p>
+            <form onsubmit="saveMedicalID(event)">
+                <label for="med-name">الاسم:</label>
+                <input type="text" id="med-name" required placeholder="الاسم الكامل">
+
+                <label for="med-condition">الحالة الصحية / نوع الإعاقة:</label>
+                <input type="text" id="med-condition" required placeholder="مثال: كفيف، صعوبة نطق، سكري، صرع...">
+
+                <label for="med-phone">رقم هاتف ولي الأمر / الطوارئ:</label>
+                <input type="tel" id="med-phone" required placeholder="مثال: 01000000000">
+
+                <label for="med-notes">ملاحظات طبية أو أدوية هامة:</label>
+                <input type="text" id="med-notes" placeholder="مثال: حساسية من البنسلين، أحتاج كرسي متحرك">
+
+                <button type="submit" class="btn">حفظ البطاقة الطبية 💾</button>
+            </form>
+            <p id="med-feedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- نموذج التواصل وطلب المساعدة -->
+        <section id="contact" class="container">
+            <h2>تقديم طلب دعم أو استشارة</h2>
+            <form onsubmit="submitForm(event)">
+                <label for="name">الاسم الكامل:</label>
+                <input type="text" id="name" required placeholder="أدخل اسمك">
+
+                <label for="need-type">نوع الدعم المطلوب:</label>
+                <select id="need-type">
+                    <option value="استشارة طبية / تخاطب">استشارة طبية / تخاطب</option>
+                    <option value="دعم تعليمي">دعم تعليمي</option>
+                    <option value="أجهزة تعويضية">أجهزة تعويضية</option>
+                    <option value="تأهيل وتدريب مهني">تأهيل وتدريب مهني</option>
+                </select>
+
+                <label for="message">تفاصيل الطلب:</label>
+                <textarea id="message" rows="3" required placeholder="اشرح كيف يمكننا مساعدتك..."></textarea>
+
+                <button type="submit" class="btn">إرسال وحفظ الطلب</button>
+            </form>
+            <p id="form-feedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- لوحة متابعة الطلبات المحفوظة -->
+        <section id="my-requests" class="container tool-box">
+            <h2>لوحة متابعة طلباتي السابقة</h2>
+            <div class="table-wrapper">
+                <table id="requests-table">
+                    <thead>
+                        <tr>
+                            <th>رقم الطلب</th>
+                            <th>الاسم</th>
+                            <th>نوع الدعم</th>
+                            <th>التاريخ</th>
+                            <th>الحالة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requests-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>جميع الحقوق محفوظة © 2026 - منصة همم لذوي الاحتياجات الخاصة</p>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
